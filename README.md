@@ -75,3 +75,50 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 项目生效凭据、录入回执与打样许可
+
+非遗项目的“确认生效”按**同一次项目生效凭据**管理，修复“项目撤回后旧页面重放
+`录入项目` 把档案复活为已确认”的问题：
+
+- 每次 `录入项目` / `重新办理确认` 生效时，在项目档案上签发凭据世代
+  （`生效凭据号`，形如 `YXJ-HERI-0004-G1`）并追加一条不可变的**录入回执**
+  （`回执记录`，回执号形如 `HZSL-...`）。
+- `撤回记录` 后当前凭据立即置为 `已失效`。此后旧页面重放 `录入项目`
+  （无论是否携带旧凭据）都会被识别为同一次凭据的重复/过期操作并返回
+  `ok:false`，项目保持 `已撤回`，拦截动作也写入回执台账；原录入回执仍可查询。
+- 已确认状态下重复 `录入项目` 是同一有效凭据的幂等重复提交，不重复签发。
+- 恢复保护名录只能走 `重新办理确认`（或重新登记新申报后确认），签发新世代
+  凭据；重复 `撤回记录`、打开旧项目页都不构成授权。
+- 文创开发登记产品时填写 `项目生效凭据`，后端 `ProductDevService` 强制校验：
+  凭据不存在/已失效/与项目不一致一律拒绝；不带凭据的旧页面重放草稿只能落为
+  草稿（`凭据校验状态=未提供`），不得借用任何打样用量。
+- 打样许可台账（store key `proofing_permit`，服务
+  `app/services/proofing_permit.py`，不计入 18 个模块）独立于项目凭据：
+  批准时校验凭据有效；项目撤回**不会**自动终止许可。经办人须在原单登记
+  `登记撤回处理`（实物是否已经试产、处理结果 `继续履行/待补审/终止`、备注）。
+  `启动试产` 只消费许可自身“核准件数 − 已用件数”的真实余量（标准场景为
+  只限一件、原样件未启动）；`待补审` 时拒绝打样，`补审通过` 后恢复；
+  旧页重放产品草稿没有消费许可用量的路径。
+
+接口与页面：
+
+- `GET /api/project-flow/projects/{id}/order`（别名
+  `GET /api/heritage_item/{id}/order`、`/api/business/project-order/{id}`）：
+  经办人原单视图，聚合凭据、回执、待处理引用（至少两份）、打样许可，并给出
+  `verdict = 可试产 | 待补审 | 不可试产 | 无打样许可`。
+- `GET /api/heritage_item/{id}/receipts`、`GET /api/project-flow/receipts/{receipt_no}`：回执查询。
+- `GET /api/project-flow/credentials/verify?credential_no=...`：凭据校验。
+- `GET/POST /api/project-flow/proofing-permits`、
+  `POST /api/project-flow/proofing-permits/{id}/actions`；
+  同一台账也走通用契约 `GET/POST /api/proofing_permit` 与
+  `POST /api/proofing_permit/{id}/actions`（动作字段可放 `values` 或顶层）。
+- `POST /api/project-flow/scenario/bootstrap`：编排/复用题目标准场景。
+- 前端：非遗项目行内 `原单工作台`（`/project-order/:projectId`），
+  文创开发页 `打样许可台账`（`/proofing-permits`，侧边栏同名入口）。
+- `backend/tests/test_project_flow.py` 覆盖上述完整场景（55 个后端测试全部通过）。
+
+种子数据内置了题目叙述的标准事故现场（项目 id=4 `潮绣钉金绣技艺` 已撤回、
+3 份待处理引用、旧页重放产品草稿 `PROD-REPLAY-001`、许可 `DY-DA-2026-0001`
+核准 1 件且未消费、撤回处理为继续履行），首次启动即可在原单看到 `可试产`。
+

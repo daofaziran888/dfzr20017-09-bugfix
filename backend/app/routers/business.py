@@ -1,8 +1,9 @@
 """跨模块业务接口：提供模块间关联查询和工作流数据。"""
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Query
 
+from app import flow
 from app.business import (
     aggregate_annual_data,
     calculate_funding_priority,
@@ -15,8 +16,11 @@ from app.business import (
     get_workshop_names,
     get_document_titles,
 )
+from app.services import FLOW_SERVICES
 
 router = APIRouter(prefix="/api/business", tags=["跨模块业务"])
+
+permit_service = FLOW_SERVICES["proofing_permit"]
 
 
 @router.get("/heritage-items")
@@ -74,3 +78,36 @@ def restoration_recommendations() -> list[dict]:
 def aggregate_report(year: str) -> dict:
     """聚合所有模块数据，用于生成年度报告。"""
     return aggregate_annual_data(year)
+
+
+# ---- 项目生效凭据 / 原单工作台 / 打样许可（与 /api/project-flow 同源别名） ----
+
+@router.get("/verify-credential")
+def verify_project_credential(
+    credential_no: str = Query(..., description="项目生效凭据号"),
+    expected_project: str = Query(default=""),
+) -> dict:
+    """校验项目生效凭据是否仍有效（文创登记产品、批准打样许可时使用）。"""
+    return flow.verify_credential(credential_no, expected_project)
+
+
+@router.get("/project-order/{project_id}")
+def project_order(project_id: int) -> dict:
+    """经办人从非遗项目工作台进入的原单视图：可试产还是待补审。"""
+    order = flow.build_project_order(project_id)
+    if order is None:
+        raise HTTPException(status_code=404, detail=f"项目档案 {project_id} 不存在或已归档")
+    return order
+
+
+@router.get("/proofing-permits")
+def list_proofing_permits() -> dict:
+    """已批准/在途的打样许可台账，含剩余一件用量与原单判定。"""
+    items, total = permit_service.list_entries(page=1, size=200)
+    for permit in items:
+        permit["剩余件数"] = flow.permit_remaining(permit)
+        project = flow.find_project(
+            project_id=permit.get("项目档案ID"), name=str(permit.get("项目名称") or "")
+        )
+        permit["trial"] = flow.permit_verdict(permit, project)
+    return {"items": items, "total": len(items) if total is None else total}

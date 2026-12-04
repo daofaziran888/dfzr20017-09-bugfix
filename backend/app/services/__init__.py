@@ -20,6 +20,7 @@ from app.services.digital_archive import DigitalArchiveService
 from app.services.cooperation import CooperationService
 from app.services.rights import RightsService
 from app.services.annual_report import AnnualReportService
+from app.services.proofing_permit import ProofingPermitService
 
 SERVICES: dict[str, BaseModuleService] = {
     "heritage_item": HeritageItemService(),
@@ -42,6 +43,11 @@ SERVICES: dict[str, BaseModuleService] = {
     "annual_report": AnnualReportService(),
 }
 
+# 流程型台账：复用同一套资源路由契约，但不计入 18 个业务模块。
+FLOW_SERVICES: dict[str, BaseModuleService] = {
+    "proofing_permit": ProofingPermitService(),
+}
+
 
 def service_for(module: str) -> BaseModuleService | None:
-    return SERVICES.get(module)
+    return SERVICES.get(module) or FLOW_SERVICES.get(module)

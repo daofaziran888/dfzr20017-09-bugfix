@@ -251,3 +251,136 @@ h2 {
     max-height: 90dvh;
   }
 }
+
+/* ---- 项目生效凭据 / 原单工作台 / 打样许可 ---- */
+.notice-text { color: #175849; font-weight: 600; }
+.form-hint { font-size: 12px; color: var(--muted); margin: 0 0 10px; line-height: 1.6; }
+.required-mark { color: #b42318; font-style: normal; margin-left: 2px; }
+.create-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #9eafa4;
+  border-radius: 6px;
+  padding: 8px;
+  font: inherit;
+  resize: vertical;
+}
+.mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; }
+.muted { color: var(--muted); }
+.back-btn { margin-bottom: 10px; padding: 4px 10px; min-height: auto; }
+.order-alert { display: block; margin: 8px 0; padding: 8px 12px; border-radius: 8px; background: #fdecea; }
+.notice-text.order-alert { background: #e6f2ea; }
+.order-loading { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 28px; text-align: center; color: var(--muted); }
+
+.cred-badge,
+.status-pill,
+.verdict-chip,
+.tag-allow,
+.tag-deny {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+.cred-valid, .tag-allow, .chip-allow { background: #dce9cc; color: #163e32; border: 1px solid #b9cf9e; }
+.cred-revoked, .tag-deny, .chip-deny { background: #fdecea; color: #b42318; border: 1px solid #f3b8b0; }
+.cred-none { background: #eef1ef; color: #50665e; border: 1px solid var(--border); }
+.chip-review { background: #fdf3d8; color: #8a5a00; border: 1px solid #ecd28a; }
+.status-pill[data-status="已确认"] { background: #dce9cc; color: #163e32; }
+.status-pill[data-status="已撤回"] { background: #fdecea; color: #b42318; }
+.status-pill[data-status="待确认"] { background: #fdf3d8; color: #8a5a00; }
+.status-pill[data-status="草稿"] { background: #eef1ef; color: #50665e; }
+.status-pill[data-status="待补审"] { background: #fdf3d8; color: #8a5a00; }
+.status-pill[data-status="已批准"] { background: #dce9cc; color: #163e32; }
+.status-pill[data-status="已终止"] { background: #fdecea; color: #b42318; }
+.status-pill[data-status="已完成"] { background: #d7e8e2; color: #175849; }
+.status-pill[data-status="试产中"] { background: #e3edf7; color: #1f4e79; }
+
+.verdict-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left-width: 6px;
+  border-radius: 12px;
+  padding: 18px 22px;
+  margin: 14px 0;
+}
+.verdict-allow { border-left-color: #2e7d4f; background: linear-gradient(90deg, #eef6e9 0%, #fff 55%); }
+.verdict-review { border-left-color: #c08a1e; background: linear-gradient(90deg, #fdf6e3 0%, #fff 55%); }
+.verdict-deny { border-left-color: #b42318; background: linear-gradient(90deg, #fdeeee 0%, #fff 55%); }
+.verdict-none { border-left-color: #94a3b8; }
+.verdict-main { display: flex; flex-direction: column; gap: 4px; }
+.verdict-label { font-size: 13px; color: var(--muted); }
+.verdict-value { font-size: 30px; letter-spacing: 0.08em; }
+.verdict-allow .verdict-value { color: #1d6b41; }
+.verdict-review .verdict-value { color: #8a5a00; }
+.verdict-deny .verdict-value { color: #b42318; }
+.verdict-meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.verdict-meta b { color: #192e27; }
+
+.next-actions {
+  margin: 0 0 14px;
+  padding: 12px 16px 12px 34px;
+  background: #fff;
+  border: 1px dashed #9eafa4;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.order-grid { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.2fr); gap: 14px; align-items: start; }
+.order-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+.order-card h3, .permit-block h3 { margin: 0 0 12px; font-size: 16px; }
+.detail-list {
+  display: grid;
+  grid-template-columns: 118px 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.detail-list dt { color: var(--muted); }
+.detail-list dd { margin: 0; word-break: break-word; }
+.card-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.order-link { font-weight: 700; }
+.btn.danger { border-color: #e0a39c; color: #b42318; }
+.danger-link { color: #b42318; }
+
+.receipt-list { display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; }
+.receipt-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: #fafcf9; }
+.receipt-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+.receipt-kind { font-weight: 700; color: #173c32; }
+.receipt-result { padding: 1px 8px; border-radius: 999px; background: #e6ede7; color: #344e40; }
+.receipt-result.result-rejected_expired,
+.receipt-result.result-duplicate_withdrawal { background: #fdecea; color: #b42318; }
+.receipt-result.result-duplicate { background: #fdf3d8; color: #8a5a00; }
+.receipt-result.result-accepted,
+.receipt-result.result-withdrawn { background: #dce9cc; color: #163e32; }
+.receipt-at { margin-left: auto; color: var(--muted); }
+.receipt-msg { margin: 6px 0; font-size: 13px; line-height: 1.65; }
+.receipt-no { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+
+.permit-block { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #fafcf9; }
+.permit-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.permit-head > div:first-child { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.permit-reason { margin: 8px 0 10px; font-size: 13px; color: #344e40; line-height: 1.7; }
+.permit-details { grid-template-columns: 132px 1fr; }
+.permit-log { margin-top: 10px; font-size: 12px; }
+.permit-log summary { cursor: pointer; color: var(--muted); }
+.permit-log ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.9; }
+.purpose-cell { max-width: 260px; }
+
+@media (max-width: 1100px) {
+  .order-grid { grid-template-columns: 1fr; }
+}

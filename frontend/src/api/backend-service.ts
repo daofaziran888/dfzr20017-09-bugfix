@@ -1,6 +1,14 @@
 import { request } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
+import type {
+  ActionResult,
+  CredentialVerify,
+  EntryRow,
+  OverviewResult,
+  PageResult,
+  ProjectOrder,
+  ProofingPermit,
+} from '@/data/types'
 
 export { moduleMeta }
 
@@ -38,10 +46,11 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  extra: Record<string, unknown> = {},
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, ...extra }),
   })
   return await response.json()
 }
@@ -67,4 +76,56 @@ export async function loadOverview(): Promise<OverviewResult> {
   const response = await request('/api/overview')
   if (!response.ok) throw new Error('运营概览读取失败')
   return await response.json()
+}
+
+// ---- 项目生效凭据 / 原单工作台 / 打样许可 ----
+
+export async function getProjectOrder(projectId: number | string): Promise<ProjectOrder> {
+  const response = await request(`/api/project-flow/projects/${projectId}/order`)
+  if (!response.ok) throw new Error('原单工作台读取失败')
+  return (await response.json()) as ProjectOrder
+}
+
+export async function verifyCredential(
+  credentialNo: string,
+  expectedProject = '',
+): Promise<CredentialVerify> {
+  const query = new URLSearchParams({ credential_no: credentialNo })
+  if (expectedProject) query.set('expected_project', expectedProject)
+  const response = await request(`/api/project-flow/credentials/verify?${query}`)
+  if (!response.ok) throw new Error('凭据校验失败')
+  return (await response.json()) as CredentialVerify
+}
+
+export async function listProofingPermits(): Promise<ProofingPermit[]> {
+  const result = await listEntries('proofing_permit')
+  return result.items as unknown as ProofingPermit[]
+}
+
+export async function createProofingPermit(
+  values: Record<string, string>,
+): Promise<ActionResult> {
+  const response = await request('/api/project-flow/proofing-permits', {
+    method: 'POST',
+    body: JSON.stringify({ values }),
+  })
+  return await response.json()
+}
+
+export async function runPermitAction(
+  permitId: number,
+  action: string,
+  values: Record<string, unknown> = {},
+): Promise<ActionResult> {
+  const response = await request(`/api/project-flow/proofing-permits/${permitId}/actions`, {
+    method: 'POST',
+    body: JSON.stringify({ action, values }),
+  })
+  return await response.json()
+}
+
+export async function bootstrapScenario(): Promise<ProjectOrder> {
+  const response = await request('/api/project-flow/scenario/bootstrap', { method: 'POST' })
+  if (!response.ok) throw new Error('标准场景编排失败')
+  return (await response.json()) as ProjectOrder
 }

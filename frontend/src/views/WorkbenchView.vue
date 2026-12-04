@@ -9,6 +9,15 @@
         <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
           登记{{ meta.entity }}
         </button>
+        <button
+          v-if="meta.permitLedger"
+          class="btn"
+          data-testid="open-permits"
+          type="button"
+          @click="openPermitLedger"
+        >
+          打样许可台账
+        </button>
         <button class="btn" data-testid="export" type="button" @click="exportRows">
           导出{{ meta.name }}清单
         </button>
@@ -41,6 +50,7 @@
       <thead>
         <tr>
           <th v-for="column in meta.fields" :key="column">{{ column }}</th>
+          <th v-for="column in meta.extraColumns ?? []" :key="`extra-${column}`">{{ column }}</th>
           <th>当前状态</th>
           <th>可执行动作</th>
         </tr>
@@ -48,8 +58,21 @@
       <tbody>
         <tr v-for="row in rows" :key="String(row.id)" :data-testid="`row-${row.id}`" :data-status="String(row.status)">
           <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
+          <td v-for="column in meta.extraColumns ?? []" :key="`extra-${column}`">
+            <span v-if="column === '凭据状态'" class="cred-badge" :class="credentialBadgeClass(row)">{{ row[column] || '—' }}</span>
+            <template v-else>{{ row[column] ?? '—' }}</template>
+          </td>
           <td>{{ row.status }}</td>
           <td class="row-actions">
+            <button
+              v-if="meta.orderWorkbench"
+              class="link order-link"
+              type="button"
+              :data-testid="`order-${row.id}`"
+              @click="openOrder(row)"
+            >
+              原单工作台
+            </button>
             <button
               v-for="action in meta.actions"
               :key="action"
@@ -63,7 +86,7 @@
           </td>
         </tr>
         <tr v-if="!rows.length">
-          <td :colspan="meta.fields.length + 2" class="empty-state">
+          <td :colspan="meta.fields.length + (meta.extraColumns?.length ?? 0) + 2" class="empty-state">
             暂无{{ meta.name }}数据，可先登记{{ meta.entity }}
           </td>
         </tr>
@@ -73,9 +96,20 @@
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
         <h3>登记{{ meta.entity }}</h3>
+        <p v-if="meta.credentialField" class="form-hint">
+          请填写非遗项目原录入回执中的「项目生效凭据号」；凭据失效或与项目不一致时登记会被拒绝。
+        </p>
         <label v-for="field in meta.fields" :key="field" class="create-field">
-          <span>{{ field }}</span>
-          <input v-model="createValues[field]" :data-testid="`create-${field}`" :required="meta.fields.slice(0, 3).includes(field)" />
+          <span>
+            {{ field }}
+            <em v-if="field === meta.credentialField" class="required-mark">*</em>
+          </span>
+          <input
+            v-model="createValues[field]"
+            :data-testid="`create-${field}`"
+            :required="meta.fields.slice(0, 3).includes(field) || field === meta.credentialField"
+            :placeholder="field === meta.credentialField ? '如 YXJ-HERI-0004-G1' : ''"
+          />
         </label>
         <div class="page-actions">
           <button class="btn" type="button" @click="showCreate = false">取消</button>
@@ -88,13 +122,15 @@
 
     <footer class="page-foot">
       <span>共 {{ total }} 条{{ meta.name }}记录</span>
-      <span v-if="errorMessage" class="error-text">{{ errorMessage }}</span>
+      <span v-if="noticeMessage" class="notice-text" role="status">{{ noticeMessage }}</span>
+      <span v-if="errorMessage" class="error-text" role="alert">{{ errorMessage }}</span>
     </footer>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import {
   createEntry,
@@ -106,12 +142,14 @@ import {
 import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
+const router = useRouter()
 const meta = moduleMeta(props.moduleKey)
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
+const noticeMessage = ref('')
 const filters = ref<Record<string, string>>({})
-const filterFields = meta.fields.slice(0, 3)
+const filterFields = meta.filterFields ?? meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
@@ -130,6 +168,13 @@ const statusSummary = computed(() =>
   })),
 )
 
+function credentialBadgeClass(row: EntryRow): string {
+  const state = String(row['凭据状态'] ?? '')
+  if (state === '有效') return 'cred-valid'
+  if (state === '已失效') return 'cred-revoked'
+  return 'cred-none'
+}
+
 function resetFilters() {
   filters.value = {}
   void reload()
@@ -147,16 +192,19 @@ async function exportRows() {
 function openCreate() {
   createValues.value = Object.fromEntries(meta.fields.map((field) => [field, '']))
   errorMessage.value = ''
+  noticeMessage.value = ''
   showCreate.value = true
 }
 
 async function submitCreate() {
   creating.value = true
   errorMessage.value = ''
+  noticeMessage.value = ''
   try {
     const result = await createEntry(meta.key, createValues.value)
     if (!result.ok) throw new Error(result.message)
     showCreate.value = false
+    noticeMessage.value = result.message || '登记成功'
     await reload()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '登记失败'
@@ -167,13 +215,23 @@ async function submitCreate() {
 
 async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
+  noticeMessage.value = ''
   try {
     const result = await applyAction(meta.key, Number(row.id), action)
     if (!result.ok) throw new Error(result.message)
+    noticeMessage.value = result.message || `${action}已执行`
     await reload()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '操作失败'
   }
+}
+
+function openOrder(row: EntryRow) {
+  void router.push(`/project-order/${Number(row.id)}`)
+}
+
+function openPermitLedger() {
+  void router.push('/proofing-permits')
 }
 
 let requestNumber = 0
